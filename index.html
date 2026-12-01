@@ -1,501 +1,258 @@
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Salary Calculator</title>
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Salary calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #0a0a0f;
-    --surface: #12121a;
-    --card: #1a1a26;
-    --border: #2a2a40;
-    --accent: #f5c842;
-    --text: #e8e8f0;
-    --muted: #7070a0;
-    --success: #4ade80;
+    --bg: #f5f6f8;
+    --panel: #ffffff;
+    --line: #dde1e7;
+    --ink: #1b2230;
+    --muted: #5d6676;
+    --accent: #1d5c4d;
+    --accent-ink: #ffffff;
+    --neg: #a3341f;
+    --field: #ffffff;
+    color-scheme: light;
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
   }
-
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12161d; --panel: #1a1f29; --line: #2c3340; --ink: #e6e9ee;
+      --muted: #96a0b0; --accent: #5fc3a6; --accent-ink: #0d1713; --neg: #f08a73; --field: #12161d;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #12161d; --panel: #1a1f29; --line: #2c3340; --ink: #e6e9ee;
+    --muted: #96a0b0; --accent: #5fc3a6; --accent-ink: #0d1713; --neg: #f08a73; --field: #12161d;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-padding-top: env(safe-area-inset-top, 0px); }
   body {
-    background: var(--bg);
-    color: var(--text);
-    font-family: 'DM Sans', sans-serif;
-    min-height: 100vh;
-    padding: 2rem 1rem;
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 400 16px/1.5 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   }
+  main { max-width: 940px; margin: 0 auto; padding: 28px 16px 20px; }
+  h1 { font-size: 1.6rem; font-weight: 600; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .lede { margin: 0 0 24px; color: var(--muted); max-width: 56ch; }
 
-  body::before {
-    content: '';
-    position: fixed;
-    top: -200px; left: -200px;
-    width: 600px; height: 600px;
-    background: radial-gradient(circle, rgba(245,200,66,0.06) 0%, transparent 70%);
-    pointer-events: none;
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+  @media (max-width: 760px) { .layout { grid-template-columns: 1fr; } }
+
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 20px; }
+  h2 { font-size: 1rem; font-weight: 600; margin: 0 0 14px; }
+
+  .seg { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; margin-bottom: 16px; }
+  .seg button {
+    font: inherit; font-size: 0.9rem; padding: 8px 10px; border: 0; background: transparent; color: var(--muted); cursor: pointer;
   }
+  .seg button + button { border-left: 1px solid var(--line); }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 500; }
 
-  .container { max-width: 860px; margin: 0 auto; position: relative; }
-
-  header { text-align: center; margin-bottom: 3rem; animation: fadeDown 0.6s ease both; }
-
-  .badge {
-    display: inline-block;
-    background: var(--accent);
-    color: #0a0a0f;
-    font-family: 'Bebas Neue', sans-serif;
-    font-size: 0.8rem;
-    letter-spacing: 3px;
-    padding: 3px 12px;
-    border-radius: 2px;
-    margin-bottom: 0.8rem;
+  .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 12px; }
+  .fields .wide { grid-column: 1 / -1; }
+  @media (max-width: 420px) { .fields { grid-template-columns: 1fr; } }
+  label { display: block; font-size: 0.88rem; font-weight: 500; margin-bottom: 4px; }
+  .note { display: block; font-size: 0.8rem; color: var(--muted); margin-top: 3px; }
+  input[type="number"] {
+    width: 100%; font: inherit; color: var(--ink); background: var(--field);
+    border: 1px solid var(--line); border-radius: 6px; padding: 9px 10px;
   }
+  input:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  input[aria-invalid="true"] { border-color: var(--neg); }
+  .err { color: var(--neg); font-size: 0.8rem; margin-top: 3px; min-height: 0; }
 
-  h1 {
-    font-family: 'Bebas Neue', sans-serif;
-    font-size: clamp(2.2rem, 6vw, 4rem);
-    letter-spacing: 4px;
-    background: linear-gradient(135deg, #f5c842, #ff6b35);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-    line-height: 1;
+  .slip { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .slip td { padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 0.93rem; }
+  .slip td:last-child { text-align: right; white-space: nowrap; }
+  .slip .sub td { color: var(--muted); font-size: 0.85rem; }
+  .slip .cut td:last-child { color: var(--neg); }
+  .slip .total td { border-bottom: 0; border-top: 2px solid var(--ink); padding-top: 12px; font-weight: 600; font-size: 1.15rem; }
+  .empty { color: var(--muted); margin: 0; }
+  .warn { color: var(--neg); font-size: 0.88rem; margin: 12px 0 0; }
+
+  .actions { margin-top: 16px; display: flex; gap: 10px; align-items: center; }
+  .copy {
+    font: inherit; font-size: 0.9rem; font-weight: 500; padding: 8px 14px; border-radius: 6px; cursor: pointer;
+    border: 1px solid var(--accent); background: transparent; color: var(--accent);
   }
+  .copy[disabled] { opacity: 0.4; cursor: default; }
 
-  .subtitle { color: var(--muted); margin-top: 0.5rem; font-size: 0.9rem; }
-
-  .tabs {
-    display: flex;
-    gap: 4px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 4px;
-    margin-bottom: 2rem;
-    animation: fadeUp 0.5s ease 0.1s both;
-  }
-
-  .tab {
-    flex: 1;
-    padding: 11px 8px;
-    background: transparent;
-    border: none;
-    color: var(--muted);
-    font-family: 'DM Sans', sans-serif;
-    font-size: 0.88rem;
-    font-weight: 500;
-    border-radius: 8px;
-    cursor: pointer;
-    transition: all 0.2s;
-  }
-
-  .tab.active { background: var(--accent); color: #0a0a0f; }
-  .tab:hover:not(.active) { color: var(--text); background: var(--border); }
-
-  .panel { display: none; animation: fadeUp 0.4s ease both; }
-  .panel.active { display: block; }
-
-  .card {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    padding: 1.8rem;
-    margin-bottom: 1.5rem;
-  }
-
-  .card-title {
-    font-family: 'Bebas Neue', sans-serif;
-    font-size: 1.3rem;
-    letter-spacing: 2px;
-    color: var(--accent);
-    margin-bottom: 1.5rem;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .card-title::before {
-    content: '';
-    display: block;
-    width: 4px; height: 20px;
-    background: var(--accent);
-    border-radius: 2px;
-  }
-
-  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
-  @media (max-width: 560px) { .grid-2 { grid-template-columns: 1fr; } }
-
-  .field { display: flex; flex-direction: column; gap: 5px; }
-
-  label {
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: var(--muted);
-    text-transform: uppercase;
-    letter-spacing: 1px;
-  }
-
-  input {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    color: var(--text);
-    font-family: 'DM Sans', sans-serif;
-    font-size: 1rem;
-    padding: 11px 13px;
-    transition: border-color 0.2s, box-shadow 0.2s;
-    outline: none;
-  }
-
-  input:focus {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px rgba(245,200,66,0.1);
-  }
-
-  input::placeholder { color: #404060; }
-
-  .hint { font-size: 0.72rem; color: var(--muted); }
-
-  .btn {
-    width: 100%;
-    padding: 14px;
-    background: linear-gradient(135deg, #f5c842, #ff6b35);
-    color: #0a0a0f;
-    border: none;
-    border-radius: 10px;
-    font-family: 'Bebas Neue', sans-serif;
-    font-size: 1.15rem;
-    letter-spacing: 2px;
-    cursor: pointer;
-    margin-top: 1.5rem;
-    transition: all 0.2s;
-  }
-
-  .btn:hover { transform: translateY(-2px); box-shadow: 0 10px 25px rgba(245,200,66,0.25); }
-  .btn:active { transform: translateY(0); }
-
-  .result-box {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 1.5rem;
-    margin-top: 1.5rem;
-    display: none;
-  }
-
-  .result-box.show { display: block; animation: fadeUp 0.4s ease; }
-
-  .result-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 2px; color: var(--muted); margin-bottom: 4px; }
-
-  .result-amount {
-    font-family: 'Bebas Neue', sans-serif;
-    font-size: 2.8rem;
-    background: linear-gradient(135deg, var(--success), #22d3ee);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-    letter-spacing: 2px;
-  }
-
-  .breakdown { margin-top: 1.2rem; display: flex; flex-direction: column; gap: 0; }
-
-  .row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 8px 0;
-    border-bottom: 1px solid var(--border);
-    font-size: 0.88rem;
-  }
-
-  .row:last-child { border-bottom: none; font-weight: 600; }
-  .row .lbl { color: var(--muted); }
-  .red { color: #f87171; }
-  .green { color: var(--success); }
-
-  @keyframes fadeDown {
-    from { opacity: 0; transform: translateY(-20px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-
-  @keyframes fadeUp {
-    from { opacity: 0; transform: translateY(16px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
+  footer { max-width: 940px; margin: 0 auto; padding: 8px 16px 32px; color: var(--muted); font-size: 0.82rem; }
+  footer a { color: inherit; margin-left: 10px; }
+  footer a:first-of-type { margin-left: 6px; }
 </style>
 </head>
 <body>
-<div class="container">
+<main>
+  <h1>Salary calculator</h1>
+  <p class="lede">Work out take-home pay for a month, with absences, percentage deductions, a fixed deduction and any allowance.</p>
 
-  <header>
-    <div class="badge">HR TOOLS</div>
-    <h1>SALARY CALCULATOR</h1>
-    <p class="subtitle">Net salary, deductions aur monthly earnings ek jagah calculate karo</p>
-  </header>
+  <div class="layout">
+    <section class="panel" aria-labelledby="in-h">
+      <h2 id="in-h">Details</h2>
 
-  <div class="tabs">
-    <button class="tab active" onclick="switchTab(0)">💳 Net Salary + Deductions</button>
-    <button class="tab" onclick="switchTab(1)">📅 Monthly Actual Salary</button>
+      <div class="seg" role="group" aria-label="How do you want to enter attendance?">
+        <button type="button" id="m-absent" aria-pressed="true">I know absent days</button>
+        <button type="button" id="m-present" aria-pressed="false">I know present days</button>
+      </div>
+
+      <div class="fields">
+        <div class="wide">
+          <label for="gross">Gross monthly salary (₹)</label>
+          <input type="number" id="gross" inputmode="decimal" min="0" step="any" placeholder="50000">
+          <div class="err" id="e-gross"></div>
+        </div>
+        <div>
+          <label for="wd">Working days in the month</label>
+          <input type="number" id="wd" inputmode="numeric" min="1" step="1" value="26">
+          <div class="err" id="e-wd"></div>
+        </div>
+        <div>
+          <label for="days" id="days-label">Days absent</label>
+          <input type="number" id="days" inputmode="decimal" min="0" step="0.5" value="0">
+          <div class="err" id="e-days"></div>
+        </div>
+        <div>
+          <label for="pct">Deduction (% of earned pay)</label>
+          <input type="number" id="pct" inputmode="decimal" min="0" max="100" step="any" value="0">
+          <span class="note">PF, tax or similar</span>
+          <div class="err" id="e-pct"></div>
+        </div>
+        <div>
+          <label for="fixed">Fixed deduction (₹)</label>
+          <input type="number" id="fixed" inputmode="decimal" min="0" step="any" value="0">
+          <div class="err" id="e-fixed"></div>
+        </div>
+        <div class="wide">
+          <label for="bonus">Allowance or bonus (₹)</label>
+          <input type="number" id="bonus" inputmode="decimal" min="0" step="any" value="0">
+          <span class="note">Added after deductions, so no percentage is taken from it</span>
+          <div class="err" id="e-bonus"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="out-h">
+      <h2 id="out-h">Breakdown</h2>
+      <div id="out" aria-live="polite"><p class="empty">Enter a gross salary to see the breakdown.</p></div>
+      <div class="actions">
+        <button type="button" class="copy" id="copy" disabled>Copy summary</button>
+      </div>
+    </section>
   </div>
+</main>
 
-  <!-- Panel 1 -->
-  <div class="panel active" id="p0">
-    <div class="card">
-      <div class="card-title">Salary & Deduction Details Bharo</div>
-      <div class="grid-2">
-        <div class="field">
-          <label>Gross Salary (₹)</label>
-          <input type="number" id="g1" placeholder="e.g. 50000" min="0">
-          <span class="hint">Employee ki full CTC / monthly salary</span>
-        </div>
-        <div class="field">
-          <label>Total Working Days</label>
-          <input type="number" id="wd1" placeholder="e.g. !" value="" min="1">
-          <span class="hint">Is month mein total kaam ke din</span>
-        </div>
-        <div class="field">
-          <label>Leave / Absent Days</label>
-          <input type="number" id="lv1" placeholder="e.g. !" value="0" min="0">
-          <span class="hint">Kitne din absent raha</span>
-        </div>
-        <div class="field">
-          <label>Deduction % (PF / Tax / Other)</label>
-          <input type="number" id="dp1" placeholder="e.g. 12" value="0" min="0" max="100" step="0.5">
-          <span class="hint">Percentage deduction salary pe</span>
-        </div>
-        <div class="field">
-          <label>Fixed Extra Deduction (₹)</label>
-          <input type="number" id="df1" placeholder="e.g. 500" value="0" min="0">
-          <span class="hint">Koi fixed amount deduct karna ho</span>
-        </div>
-        <div class="field">
-          <label>Allowance / Bonus (₹)</label>
-          <input type="number" id="bn1" placeholder="e.g. 2000" value="0" min="0">
-          <span class="hint">Extra credit karna ho (HRA, TA etc.)</span>
-        </div>
-      </div>
-      <button class="btn" onclick="calcNet()">NET SALARY CALCULATE KARO →</button>
-
-      <div class="result-box" id="r1">
-        <div class="result-label">Credit Hone Wali Salary</div>
-        <div class="result-amount" id="r1_amt">₹0</div>
-        <div class="breakdown" id="r1_bd"></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Panel 2 -->
-  <div class="panel" id="p1">
-    <div class="card">
-      <div class="card-title">Monthly Actual Salary Nikalo</div>
-      <div class="grid-2">
-        <div class="field">
-          <label>Gross Salary (₹)</label>
-          <input type="number" id="g2" placeholder="e.g. 50000" min="0">
-          <span class="hint">Full monthly gross salary</span>
-        </div>
-        <div class="field">
-          <label>Total Working Days</label>
-          <input type="number" id="wd2" placeholder="e.g. !" value="" min="1">
-        </div>
-        <div class="field">
-          <label>Actual Present Days</label>
-          <input type="number" id="pr2" placeholder="e.g. 22" min="0">
-          <span class="hint">Kitne din actually kaam kiya</span>
-        </div>
-        <div class="field">
-          <label>Deduction % (PF / Tax)</label>
-          <input type="number" id="dp2" placeholder="e.g. 12" value="0" min="0" max="100" step="0.5">
-        </div>
-        <div class="field">
-          <label>Fixed Deduction (₹)</label>
-          <input type="number" id="df2" placeholder="e.g. 0" value="0" min="0">
-        </div>
-        <div class="field">
-          <label>Allowance / Bonus (₹)</label>
-          <input type="number" id="bn2" placeholder="e.g. 0" value="0" min="0">
-        </div>
-      </div>
-      <button class="btn" onclick="calcMonthly()">IS MONTH KI SALARY NIKALO →</button>
-
-      <div class="result-box" id="r2">
-        <div class="result-label">Is Month ki Net Salary</div>
-        <div class="result-amount" id="r2_amt">₹0</div>
-        <div class="breakdown" id="r2_bd"></div>
-      </div>
-    </div>
-  </div>
-
-</div>
+<footer>
+  Built by ohi_abhist
+  <a href="https://instagram.com/ohi_abhist" target="_blank" rel="noopener">Instagram</a>
+  <a href="https://linkedin.com/in/ohi_abhist" target="_blank" rel="noopener">LinkedIn</a>
+  <a href="https://github.com/rajkumar1813" target="_blank" rel="noopener">GitHub</a>
+</footer>
 
 <script>
-  function switchTab(i) {
-    document.querySelectorAll('.tab').forEach((t,j) => t.classList.toggle('active', j===i));
-    document.querySelectorAll('.panel').forEach((p,j) => p.classList.toggle('active', j===i));
+  var $ = function (id) { return document.getElementById(id); };
+  var mode = 'absent';
+  var summary = '';
+
+  function inr(n) {
+    return '₹' + n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function num(id) {
+    var v = $(id).value.trim();
+    return v === '' ? null : Number(v);
+  }
+  function setErr(id, msg) {
+    $('e-' + id).textContent = msg || '';
+    $(id).setAttribute('aria-invalid', msg ? 'true' : 'false');
+    return !msg;
+  }
+  function tr(label, value, cls) {
+    return '<tr class="' + (cls || '') + '"><td>' + label + '</td><td>' + value + '</td></tr>';
   }
 
-  function fmt(n) {
-    return '₹' + Math.max(0, n).toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  function setMode(next) {
+    if (next === mode) return;
+    var wd = num('wd'), d = num('days');
+    if (wd !== null && d !== null && d <= wd) $('days').value = wd - d;
+    mode = next;
+    $('m-absent').setAttribute('aria-pressed', mode === 'absent');
+    $('m-present').setAttribute('aria-pressed', mode === 'present');
+    $('days-label').textContent = mode === 'absent' ? 'Days absent' : 'Days present';
+    render();
   }
 
-  function row(label, val, cls='') {
-    return `<div class="row"><span class="lbl">${label}</span><span class="${cls}">${val}</span></div>`;
+  function render() {
+    var gross = num('gross'), wd = num('wd'), d = num('days');
+    var pct = num('pct') || 0, fixed = num('fixed') || 0, bonus = num('bonus') || 0;
+
+    var ok = true;
+    ok = setErr('gross', gross !== null && gross < 0 ? 'Salary cannot be negative.' : '') && ok;
+    ok = setErr('wd', wd === null || wd < 1 ? 'Enter at least 1 working day.' : '') && ok;
+    var daysMsg = '';
+    if (d === null || d < 0) daysMsg = 'Enter 0 or more days.';
+    else if (wd !== null && d > wd) daysMsg = 'Cannot be more than the working days.';
+    ok = setErr('days', daysMsg) && ok;
+    ok = setErr('pct', pct < 0 || pct > 100 ? 'Use a value between 0 and 100.' : '') && ok;
+    ok = setErr('fixed', fixed < 0 ? 'Cannot be negative.' : '') && ok;
+    ok = setErr('bonus', bonus < 0 ? 'Cannot be negative.' : '') && ok;
+
+    var out = $('out'), copy = $('copy');
+    if (gross === null || gross <= 0 || !ok) {
+      out.innerHTML = '<p class="empty">' + (gross === null || gross <= 0
+        ? 'Enter a gross salary to see the breakdown.'
+        : 'Fix the highlighted fields to see the breakdown.') + '</p>';
+      copy.disabled = true;
+      return;
+    }
+
+    var present = mode === 'present' ? d : wd - d;
+    var absent = wd - present;
+    var perDay = gross / wd;
+    var payCut = perDay * absent;
+    var earned = gross - payCut;
+    var pctDed = earned * pct / 100;
+    var net = earned - pctDed - fixed + bonus;
+
+    var rows = tr('Gross salary', inr(gross)) +
+      tr('Daily rate (gross ÷ ' + wd + ' days)', inr(perDay), 'sub');
+    if (absent > 0) rows += tr('Pay cut for ' + absent + (absent === 1 ? ' absent day' : ' absent days'), '− ' + inr(payCut), 'cut');
+    rows += tr('Earned for ' + present + ' of ' + wd + ' days', inr(earned));
+    if (pct > 0) rows += tr('Deduction at ' + pct + '%', '− ' + inr(pctDed), 'cut');
+    if (fixed > 0) rows += tr('Fixed deduction', '− ' + inr(fixed), 'cut');
+    if (bonus > 0) rows += tr('Allowance or bonus', '+ ' + inr(bonus));
+    rows += tr('Net pay', inr(net), 'total');
+
+    out.innerHTML = '<table class="slip"><tbody>' + rows + '</tbody></table>' +
+      (net < 0 ? '<p class="warn">Deductions are larger than the earned pay, so the net comes out negative.</p>' : '');
+
+    summary = 'Net pay ' + inr(net) + ' (gross ' + inr(gross) + ', ' + present + ' of ' + wd + ' days' +
+      (pct > 0 ? ', ' + pct + '% deduction' : '') + (fixed > 0 ? ', fixed deduction ' + inr(fixed) : '') +
+      (bonus > 0 ? ', allowance ' + inr(bonus) : '') + ')';
+    copy.disabled = false;
   }
 
-  function calcNet() {
-    const gross = +document.getElementById('g1').value || 0;
-    const wd = +document.getElementById('wd1').value || 26;
-    const lv = +document.getElementById('lv1').value || 0;
-    const dp = +document.getElementById('dp1').value || 0;
-    const df = +document.getElementById('df1').value || 0;
-    const bn = +document.getElementById('bn1').value || 0;
+  ['gross', 'wd', 'days', 'pct', 'fixed', 'bonus'].forEach(function (id) {
+    $(id).addEventListener('input', render);
+  });
+  $('m-absent').addEventListener('click', function () { setMode('absent'); });
+  $('m-present').addEventListener('click', function () { setMode('present'); });
+  $('copy').addEventListener('click', function () {
+    var btn = $('copy');
+    function done(msg) { btn.textContent = msg; setTimeout(function () { btn.textContent = 'Copy summary'; }, 1600); }
+    try {
+      navigator.clipboard.writeText(summary).then(function () { done('Copied'); }, function () { done('Copy failed'); });
+    } catch (e) { done('Copy failed'); }
+  });
 
-    if (!gross) return alert('Gross Salary zaroor bharo!');
-
-    const perDay = gross / wd;
-    const leaveDed = perDay * lv;
-    const earned = gross - leaveDed;
-    const pctDed = earned * (dp / 100);
-    const net = earned - pctDed - df + bn;
-
-    document.getElementById('r1_amt').textContent = fmt(net);
-    document.getElementById('r1_bd').innerHTML =
-      row('Gross Salary', fmt(gross), 'green') +
-      row(`Per Day Rate (÷${wd})`, fmt(perDay)) +
-      row(`Leave Deduction (${lv} din × ${fmt(perDay)})`, '- ' + fmt(leaveDed), 'red') +
-      row('Earned Salary', fmt(earned)) +
-      row(`% Deduction (${dp}%)`, '- ' + fmt(pctDed), 'red') +
-      row('Fixed Deduction', '- ' + fmt(df), 'red') +
-      (bn > 0 ? row('Allowance / Bonus', '+ ' + fmt(bn), 'green') : '') +
-      row('💳 Net Credit Amount', fmt(net), 'green');
-
-    document.getElementById('r1').classList.add('show');
-  }
-
-  function calcMonthly() {
-    const gross = +document.getElementById('g2').value || 0;
-    const wd = +document.getElementById('wd2').value || 26;
-    const pr = parseFloat(document.getElementById('pr2').value);
-    const dp = +document.getElementById('dp2').value || 0;
-    const df = +document.getElementById('df2').value || 0;
-    const bn = +document.getElementById('bn2').value || 0;
-
-    if (!gross) return alert('Gross Salary zaroor bharo!');
-    if (isNaN(pr)) return alert('Present days bharo!');
-    if (pr > wd) return alert('Present days, total working days se zyada nahi ho sakti!');
-
-    const perDay = gross / wd;
-    const earned = perDay * pr;
-    const pctDed = earned * (dp / 100);
-    const net = earned - pctDed - df + bn;
-    const absent = wd - pr;
-
-    document.getElementById('r2_amt').textContent = fmt(net);
-    document.getElementById('r2_bd').innerHTML =
-      row('Gross (Full Month)', fmt(gross), 'green') +
-      row(`Per Day Rate (÷${wd})`, fmt(perDay)) +
-      row('Present Days', `${pr} / ${wd} din`) +
-      row('Absent Days', `${absent} din`, absent > 0 ? 'red' : '') +
-      row('Earned Salary', fmt(earned)) +
-      row(`% Deduction (${dp}%)`, '- ' + fmt(pctDed), 'red') +
-      row('Fixed Deduction', '- ' + fmt(df), 'red') +
-      (bn > 0 ? row('Allowance / Bonus', '+ ' + fmt(bn), 'green') : '') +
-      row('💳 Is Month ki Net Salary', fmt(net), 'green');
-
-    document.getElementById('r2').classList.add('show');
-  }
+  render();
 </script>
-
-<!-- Developer Watermark -->
-<div class="watermark-footer">
-  <div class="wm-divider"></div>
-  <div class="wm-dev-label">Developed by</div>
-  <div class="wm-dev-name"><span>ohi_</span>abhist</div>
-  <div class="wm-socials">
-    <a class="wm-btn insta" href="https://instagram.com/ohi_abhist" target="_blank">
-      <svg viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
-      Instagram
-    </a>
-    <a class="wm-btn linkedin" href="https://linkedin.com/in/ohi_abhist" target="_blank">
-      <svg viewBox="0 0 24 24"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
-      LinkedIn
-    </a>
-    <a class="wm-btn github" href="https://github.com/rajkumar1813" target="_blank">
-      <svg viewBox="0 0 24 24"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>
-      GitHub
-    </a>
-    <a class="wm-btn whatsapp" href="https://wa.me/ohi_abhist" target="_blank">
-      <svg viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
-      WhatsApp
-    </a>
-  </div>
-  <div class="wm-copy">© 2025 ohi_abhist · All Rights Reserved</div>
-</div>
-
-<style>
-.watermark-footer {
-  text-align: center;
-  padding: 32px 16px 48px;
-  margin-top: 16px;
-}
-.wm-divider {
-  width: 80px;
-  height: 2px;
-  background: linear-gradient(90deg, transparent, #00d4ff, transparent);
-  margin: 0 auto 24px;
-}
-.wm-dev-label {
-  font-size: 11px;
-  letter-spacing: 3px;
-  text-transform: uppercase;
-  color: #8899bb;
-  margin-bottom: 5px;
-}
-.wm-dev-name {
-  font-family: 'Rajdhani', sans-serif;
-  font-size: 24px;
-  font-weight: 700;
-  color: #e8f0fe;
-  letter-spacing: 2px;
-  margin-bottom: 20px;
-}
-.wm-dev-name span { color: #00d4ff; }
-.wm-socials {
-  display: flex;
-  justify-content: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-bottom: 18px;
-}
-.wm-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 9px 18px;
-  border-radius: 50px;
-  text-decoration: none;
-  font-family: 'Rajdhani', sans-serif;
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.5px;
-  border: 1px solid #2a3a5c;
-  background: #111827;
-  color: #8899bb;
-  transition: all 0.25s ease;
-}
-.wm-btn svg { width: 14px; height: 14px; fill: currentColor; }
-.wm-btn:hover { transform: translateY(-3px); }
-.wm-btn.insta:hover { border-color: #e1306c; color: #e1306c; box-shadow: 0 4px 16px rgba(225,48,108,0.3); }
-.wm-btn.linkedin:hover { border-color: #0a66c2; color: #0a66c2; box-shadow: 0 4px 16px rgba(10,102,194,0.3); }
-.wm-btn.github:hover { border-color: #aaaaaa; color: #eeeeee; box-shadow: 0 4px 16px rgba(200,200,200,0.15); }
-.wm-btn.whatsapp:hover { border-color: #25d366; color: #25d366; box-shadow: 0 4px 16px rgba(37,211,102,0.3); }
-.wm-copy {
-  font-size: 11px;
-  letter-spacing: 1.5px;
-  color: #4a5a7a;
-}
-</style>
-
 </body>
 </html>
